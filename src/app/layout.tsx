@@ -84,11 +84,9 @@ export default async function RootLayout({
                 <Link href="/weeks" className="hover:text-gray-900 dark:hover:text-white transition-colors">
                   Weeks
                 </Link>
-                {isAdmin && (
-                  <Link href="/topics" className="hover:text-gray-900 dark:hover:text-white transition-colors">
-                    Topics
-                  </Link>
-                )}
+                <Link href="/topics" className="hover:text-gray-900 dark:hover:text-white transition-colors">
+                  Topics
+                </Link>
               </nav>
 
               {/* Vertical divider */}

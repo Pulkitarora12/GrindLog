@@ -30,7 +30,7 @@ const inputClass =
 const addBtn =
   "px-4 py-2 text-xs font-semibold text-white bg-emerald-800 dark:bg-emerald-700 rounded-sm disabled:opacity-50 cursor-pointer";
 
-export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
+export default function TopicsClient({ topics, isAdmin }: { topics: TopicRow[]; isAdmin: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [subName, setSubName] = useState("");
@@ -62,6 +62,7 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
         {/* Topics (left) */}
         <section className="space-y-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Topics</h2>
+          {isAdmin && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -83,6 +84,7 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
               Add
             </button>
           </form>
+          )}
 
           <ul className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-200 dark:border-gray-800 rounded-sm bg-white dark:bg-slate-900">
             {topics.map((t) => {
@@ -113,6 +115,8 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
                     >
                       View →
                     </button>
+                    {isAdmin && (
+                    <>
                     <button
                       type="button"
                       disabled={busy}
@@ -140,6 +144,8 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
                     >
                       Delete
                     </button>
+                    </>
+                    )}
                   </span>
                 </li>
               );
@@ -164,6 +170,7 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
             <p className="text-sm italic font-serif text-gray-400">Click View on a topic to see its subtopics.</p>
           ) : (
             <>
+              {isAdmin && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -185,6 +192,7 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
                   Add
                 </button>
               </form>
+              )}
 
               {selected.subtopics.length > 0 && (
                 <ul className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-200 dark:border-gray-800 rounded-sm bg-white dark:bg-slate-900">
@@ -194,12 +202,13 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
                         <input
                           type="checkbox"
                           checked={s.done}
-                          disabled={busy}
+                          disabled={busy || !isAdmin}
                           onChange={(e) => run(() => setSubtopicDone(s.id, e.target.checked))}
                           className="accent-emerald-700 cursor-pointer"
                         />
                         <span className={`truncate ${s.done ? "line-through text-gray-400" : ""}`}>{s.name}</span>
                       </label>
+                      {isAdmin && (
                       <span className="flex gap-3 text-xs font-semibold shrink-0">
                         <button
                           type="button"
@@ -223,13 +232,14 @@ export default function TopicsClient({ topics }: { topics: TopicRow[] }) {
                           Delete
                         </button>
                       </span>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
 
               {selected.subtopics.length === 0 && (
-                <p className="text-sm italic font-serif text-gray-400">No subtopics yet. Add the first one above.</p>
+                <p className="text-sm italic font-serif text-gray-400">{isAdmin ? "No subtopics yet. Add the first one above." : "No subtopics yet."}</p>
               )}
             </>
           )}

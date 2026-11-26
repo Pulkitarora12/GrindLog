@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { getTopics } from "@/app/actions";
 import { isAuthorized } from "@/lib/auth";
 import TopicsClient from "./TopicsClient";
@@ -6,8 +5,7 @@ import TopicsClient from "./TopicsClient";
 export const revalidate = 0;
 
 export default async function TopicsPage() {
-  if (!(await isAuthorized())) redirect("/login");
-  const topics = await getTopics();
+  const [isAdmin, topics] = await Promise.all([isAuthorized(), getTopics()]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -18,6 +16,7 @@ export default async function TopicsPage() {
         </p>
       </header>
       <TopicsClient
+        isAdmin={isAdmin}
         topics={topics.map((t) => ({
           id: t.id,
           name: t.name,
