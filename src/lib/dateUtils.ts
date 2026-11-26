@@ -21,23 +21,35 @@ export function isDateAllowedForLogging(dateString: string): boolean {
   return dateString === todayStr || dateString === yesterdayStr;
 }
 
+const istKey = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+const keyToUTC = (k: string) => {
+  const [y, m, d] = k.split("-").map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+
 export function getSeriesTimingInfo(createdAt: Date | string, endedAt?: Date | string | null) {
-  const start = new Date(createdAt);
-  const startDateStr = start.toLocaleDateString("en-US", {
+  // Day counts use IST calendar days so they don't depend on the server's timezone.
+  const startKey = istKey(new Date(createdAt));
+  const startDateStr = new Date(keyToUTC(startKey)).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: "UTC",
   });
 
-  const now = new Date();
-  const startMidnight = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-  const diffMs = nowMidnight.getTime() - startMidnight.getTime();
-  const daysSinceStart = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+  const rawDays = Math.round((keyToUTC(istKey(new Date())) - keyToUTC(startKey)) / 86400000);
+  const daysSinceStart = Math.max(0, rawDays);
 
   let daysAgoText = "Started today";
-  if (daysSinceStart === 1) {
+  if (rawDays < 0) {
+    daysAgoText = `Starts in ${-rawDays} day${rawDays === -1 ? "" : "s"}`;
+  } else if (daysSinceStart === 1) {
     daysAgoText = "Started 1 day ago";
   } else if (daysSinceStart > 1) {
     daysAgoText = `Started ${daysSinceStart} days ago`;
@@ -47,11 +59,10 @@ export function getSeriesTimingInfo(createdAt: Date | string, endedAt?: Date | s
   let lastedDaysText: string | null = null;
 
   if (endedAt) {
-    const end = new Date(endedAt);
-    const endMidnight = new Date(end.getFullYear(), end.getMonth(), end.getDate());
-    const endDiffMs = endMidnight.getTime() - startMidnight.getTime();
-    const diffDays = Math.floor(endDiffMs / (1000 * 60 * 60 * 24));
-    const calculatedLasted = Math.max(1, diffDays === 0 ? 1 : diffDays);
+    const diffDays = Math.round(
+      (keyToUTC(istKey(new Date(endedAt))) - keyToUTC(startKey)) / 86400000
+    );
+    const calculatedLasted = Math.max(1, diffDays);
     lastedDays = calculatedLasted;
     lastedDaysText = `This series lasted ${calculatedLasted} day${calculatedLasted !== 1 ? "s" : ""}`;
   }
@@ -64,4 +75,3 @@ export function getSeriesTimingInfo(createdAt: Date | string, endedAt?: Date | s
     lastedDaysText,
   };
 }
-

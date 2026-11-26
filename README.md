@@ -10,7 +10,12 @@
 - **Photo proof on Cloudinary**: Photos are shrunk in the browser, uploaded directly to Cloudinary with signed requests, and shown as thumbnails with a click-to-enlarge lightbox.
 - **Timed Series & Timelines**: Group entries into challenges or timelines (e.g., "100 Days of Code"). Each series page lists its entries day by day.
 - **Streaks & Stats**: Current streak (consecutive days with at least one entry), total days logged, and total entries.
-- **Secure Admin Gate**: Logging and deleting entries and managing series is admin-only. Guests get read-only access to the heatmap and series.
+- **Secure Admin Gate**: Logging and deleting entries and managing series is admin-only. Guests get read-only access to the heatmap and series. Sessions are random tokens stored (hashed) in the database, logout revokes them, and failed logins are rate-limited per IP.
+- **365-day plan (from 1 Dec 2026)**: Each entry records a topic, a type, time spent, an optional link and Markdown notes. A day counts at 1h (targets: 3h weekdays, 6h weekends). A missed day creates a 3h makeup due within 7 days; an unpaid makeup becomes 7h of debt (debt never grows). Time above 1h (weekdays) / 3h (weekends) can be applied to makeups and debt from a popup after logging. Rules live in `src/lib/plan.ts`.
+- **Day pages**: `/day/YYYY-MM-DD` is a shareable page with that day's entries and notes.
+- **Weekly reviews**: `/weeks` lists every plan week (Monday to Sunday) with its stats, a Markdown export (`/api/export/week?start=YYYY-MM-DD`) and the Sunday review (rating out of 10 plus review text).
+- **Default series**: a "365 Days of Code" series is created automatically (starting 1 Dec 2026) the first time you open the dashboard or `/series` while logged in. It is preselected for every entry in "Log your day"; any other active series can still be picked from the dropdown, per entry or for all entries.
+- **Topics & subtopics**: `/topics` (admin) lists topics on the left; **View** opens that topic's subtopics on the right (e.g. OOP: static keyword, deep vs shallow copy). Add, rename, delete and tick subtopics as done.
 
 ---
 
@@ -74,7 +79,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser to see the a
 
 ```
 ├── prisma/
-│   ├── schema.prisma   # Database schema (Series, DayEntry, EntryImage)
+│   ├── schema.prisma   # Database schema (Series, DayEntry, EntryImage, Topic, Subtopic, DebtPayment, WeeklyReview, AdminSession, LoginThrottle)
 ├── src/
 │   ├── app/
 │   │   ├── actions.ts  # Database-safe server actions

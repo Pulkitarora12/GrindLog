@@ -24,15 +24,57 @@ model Series {
   entries      DayEntry[]
 }
 
+// What kind of work an entry was.
+enum EntryType {
+  STUDY
+  PROBLEM
+  CONTEST
+  UPSOLVE
+  PROJECT
+  REVISION
+  OTHER
+}
+
+// Subject area an entry belongs to (DSA, OS, DBMS...). Editable from /topics.
+model Topic {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  sortOrder Int        @default(0)
+  createdAt DateTime   @default(now())
+  entries   DayEntry[]
+  subtopics Subtopic[]
+}
+
+// A concept under a topic, e.g. OOP -> "static keyword", "deep vs shallow copy".
+model Subtopic {
+  id        String   @id @default(cuid())
+  topicId   String
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  name      String
+  done      Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([topicId, name])
+  @@index([topicId])
+}
+
 // One "what I did" entry. A day can have as many entries as needed.
 model DayEntry {
   id        String       @id @default(cuid())
   date      DateTime
   text      String
+  notes     String?
+  minutes   Int          @default(0)
+  type      EntryType    @default(STUDY)
+  link      String?
+  topicId   String?
+  topic     Topic?       @relation(fields: [topicId], references: [id], onDelete: SetNull)
   seriesId  String?
   series    Series?      @relation(fields: [seriesId], references: [id], onDelete: SetNull)
   images    EntryImage[]
   createdAt DateTime     @default(now())
+  updatedAt DateTime     @default(now()) @updatedAt
 
   @@index([date])
 }
@@ -45,4 +87,40 @@ model EntryImage {
   url       String
   publicId  String
   createdAt DateTime @default(now())
+}
+
+// Surplus minutes from a day that were applied to makeups / debt.
+model DebtPayment {
+  id        String   @id @default(cuid())
+  date      DateTime // the day whose surplus paid this
+  minutes   Int
+  createdAt DateTime @default(now())
+
+  @@index([date])
+}
+
+// Sunday review of a Monday-Sunday week.
+model WeeklyReview {
+  id        String   @id @default(cuid())
+  weekStart DateTime @unique // Monday of the week
+  rating    Int
+  review    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Server-side admin sessions (cookie holds a random token, DB holds its hash).
+model AdminSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// Failed-login throttling per IP.
+model LoginThrottle {
+  ip          String   @id
+  failures    Int      @default(0)
+  windowStart DateTime @default(now())
+  lockedUntil DateTime?
 }

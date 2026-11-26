@@ -2,13 +2,25 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import EntryList from "./EntryList";
+import ModalShell from "./ModalShell";
+import type { EditOptions } from "./EditEntryModal";
+import { formatMinutes, planDayNumber } from "@/lib/plan";
 import { deleteDayEntry, deleteDayEntriesForDate } from "@/app/actions";
 import type { HeatmapData } from "@/lib/types";
 
 interface HeatmapProps {
   data: HeatmapData;
   isAdmin?: boolean;
+  /** Pretend "today" is this YYYY-MM-DD (demo preview). */
+  todayOverride?: string;
+  /** Demo preview: no links to real day pages. */
+  demo?: boolean;
+  /** Admin: enables editing entries in the day popup. */
+  editOptions?: EditOptions;
+  /** First day of the 365-day plan (for "Day N" labels). */
+  planStart?: string;
 }
 
 const DAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
@@ -35,7 +47,14 @@ interface ActiveCell {
   rect: { left: number; right: number; top: number; bottom: number; width: number };
 }
 
-export default function Heatmap({ data, isAdmin = false }: HeatmapProps) {
+export default function Heatmap({
+  data,
+  isAdmin = false,
+  todayOverride,
+  demo = false,
+  editOptions,
+  planStart,
+}: HeatmapProps) {
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -45,14 +64,19 @@ export default function Heatmap({ data, isAdmin = false }: HeatmapProps) {
   const [view, setView] = useState<string>(String(new Date().getFullYear()));
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState<ActiveCell | null>(null);
-  const [pinned, setPinned] = useState(false);
+  const pinned = false; // hover popup is preview-only; clicking opens the day modal
+  const [openDate, setOpenDate] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const today = useMemo(() => {
+    if (todayOverride) {
+      const [y, m, day] = todayOverride.split("-").map(Number);
+      return new Date(y, m - 1, day);
+    }
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
-  }, []);
+  }, [todayOverride]);
   const todayStr = formatDateStr(today);
   const currentYear = today.getFullYear();
 
@@ -138,9 +162,13 @@ export default function Heatmap({ data, isAdmin = false }: HeatmapProps) {
 
   const close = useCallback(() => {
     cancelClose();
-    setPinned(false);
     setActive(null);
   }, []);
+
+  const openModal = (dateStr: string) => {
+    close();
+    setOpenDate(dateStr);
+  };
 
   // Close a pinned popup on outside click / Escape
   useEffect(() => {
@@ -377,14 +405,7 @@ export default function Heatmap({ data, isAdmin = false }: HeatmapProps) {
                   onMouseLeave={() => {
                     if (!pinned) scheduleClose();
                   }}
-                  onClick={(e) => {
-                    if (active?.dateStr === dateStr && pinned) {
-                      close();
-                    } else {
-                      openCell(dateStr, e.currentTarget);
-                      setPinned(true);
-                    }
-                  }}
+                  onClick={() => openModal(dateStr)}
                   style={placement}
                   className={`aspect-square w-full rounded-[4px] border transition-all duration-150 hover:scale-125 hover:z-10 cursor-pointer ${getIntensityClass(count)} ${
                     isToday
@@ -418,8 +439,9 @@ export default function Heatmap({ data, isAdmin = false }: HeatmapProps) {
           onMouseLeave={() => {
             if (!pinned) scheduleClose();
           }}
+          onClick={() => openModal(active.dateStr)}
           style={{ position: "fixed", zIndex: 60, ...popupStyle() }}
-          className="overflow-y-auto bg-white dark:bg-slate-900 border border-gray-200 dark:border-gray-800 rounded-md shadow-2xl ring-1 ring-black/5 p-4 space-y-3 animate-fadeIn"
+          className="cursor-pointer overflow-y-auto bg-white dark:bg-slate-900 border border-gray-200 dark:border-gray-800 rounded-md shadow-2xl ring-1 ring-black/5 p-4 space-y-3 animate-fadeIn"
         >
           <div className="flex items-start justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-2">
             <div>
@@ -428,42 +450,19 @@ export default function Heatmap({ data, isAdmin = false }: HeatmapProps) {
               </h3>
               <p className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 dark:text-gray-500 mt-0.5">
                 {activeDay
-                  ? `${activeDay.entries.length} entr${activeDay.entries.length === 1 ? "y" : "ies"}`
+                  ? `${activeDay.entries.length} entr${activeDay.entries.length === 1 ? "y" : "ies"}${
+                      activeDay.minutes > 0 ? ` · ${formatMinutes(activeDay.minutes)}` : ""
+                    }`
                   : "Nothing logged"}
               </p>
             </div>
-            {pinned && (
-              <button
-                type="button"
-                onClick={close}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg leading-none cursor-pointer"
-                aria-label="Close"
-              >
-                &times;
-              </button>
-            )}
+            <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+              Click to open
+            </span>
           </div>
 
           {activeDay ? (
-            <>
-              <EntryList
-                entries={activeDay.entries}
-                onDelete={isAdmin ? handleDelete : undefined}
-                deletingId={deletingId}
-              />
-              {isAdmin && (
-                <div className="border-t border-gray-100 dark:border-gray-800 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteDay(active!.dateStr)}
-                    disabled={deletingId === "day"}
-                    className="text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer disabled:opacity-50"
-                  >
-                    {deletingId === "day" ? "Deleting…" : "Delete this whole day"}
-                  </button>
-                </div>
-              )}
-            </>
+            <EntryList entries={activeDay.entries} notesMode="none" />
           ) : (
             <p className="text-xs text-gray-400 dark:text-gray-500 italic font-serif">
               No entries for this day.
@@ -471,6 +470,70 @@ export default function Heatmap({ data, isAdmin = false }: HeatmapProps) {
           )}
         </div>
       )}
+
+      {/* Day modal (click) */}
+      {openDate && (() => {
+        const day = data[openDate];
+        const n = planDayNumber(openDate, planStart);
+        const label = new Date(`${openDate}T00:00:00Z`).toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+        return (
+          <ModalShell
+            title={label}
+            subtitle={[
+              n ? `Day ${n} of 365` : null,
+              day ? `${day.entries.length} entr${day.entries.length === 1 ? "y" : "ies"}` : "Nothing logged",
+              day && day.minutes > 0 ? formatMinutes(day.minutes) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            onClose={() => setOpenDate(null)}
+          >
+            <div className="overflow-y-auto p-5 space-y-4 custom-scrollbar">
+              {day ? (
+                <EntryList
+                  entries={day.entries}
+                  notesMode="full"
+                  editOptions={isAdmin ? editOptions : undefined}
+                  onDelete={isAdmin ? handleDelete : undefined}
+                  deletingId={deletingId}
+                />
+              ) : (
+                <p className="text-sm text-gray-400 dark:text-gray-500 italic font-serif">No entries for this day.</p>
+              )}
+            </div>
+            {(day || !demo) && (
+              <div className="flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800 p-4 text-xs font-semibold">
+                {!demo ? (
+                  <Link href={`/day/${openDate}`} className="text-emerald-700 dark:text-emerald-400 hover:underline">
+                    Open shareable day page →
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {isAdmin && day && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await handleDeleteDay(openDate);
+                      setOpenDate(null);
+                    }}
+                    disabled={deletingId === "day"}
+                    className="text-red-600 dark:text-red-400 hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    {deletingId === "day" ? "Deleting…" : "Delete this whole day"}
+                  </button>
+                )}
+              </div>
+            )}
+          </ModalShell>
+        );
+      })()}
     </div>
   );
 }

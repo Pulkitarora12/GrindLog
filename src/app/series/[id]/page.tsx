@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { isAuthorized } from "@/lib/auth";
 import SeriesDetailHeader from "./SeriesDetailHeader";
 import EntryList from "@/components/EntryList";
-import type { DayEntryView } from "@/lib/types";
+import type { DayEntryView, EntryTypeValue } from "@/lib/types";
 
 interface SeriesDetailPageProps {
   params: Promise<{
@@ -44,7 +44,15 @@ export default async function SeriesDetailPage({ params }: SeriesDetailPageProps
     }
     day.entries.push({
       id: entry.id,
+      date: dateKey,
       text: entry.text,
+      notes: entry.notes,
+      minutes: entry.minutes,
+      type: entry.type as EntryTypeValue,
+      link: entry.link,
+      topicId: entry.topicId,
+      topicName: entry.topic?.name ?? null,
+      seriesId: entry.seriesId,
       seriesName: null,
       images: entry.images.map((i) => ({ id: i.id, url: i.url })),
     });

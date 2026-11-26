@@ -144,16 +144,20 @@ export default function SeriesClient({ initialSeries, isAdmin = false }: SeriesC
         </div>
       </div>
 
-      {/* Grid: Form and Series List */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Left: Create Series Form */}
-        {isAdmin && (
-          <div className="md:col-span-1 border border-gray-200 dark:border-gray-800 bg-white dark:bg-slate-900 p-6 rounded-sm h-fit transition-colors duration-300">
-            <h2 className="font-serif text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">
-              Create New Series
-            </h2>
+      {/* One grid: the create form is the first card, so every card in a row has the same height */}
+      <div className="space-y-4">
+        <h2 className="font-serif text-lg font-bold text-gray-900 dark:text-gray-100">
+          Series Collections
+        </h2>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+        {isAdmin && (
+          <div className="border border-dashed border-gray-300 dark:border-gray-700 bg-white dark:bg-slate-900 p-5 rounded-sm flex flex-col transition-colors duration-300">
+            <h3 className="font-serif text-base font-bold text-gray-900 dark:text-gray-100 mb-3">
+              Create New Series
+            </h3>
+
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 gap-4">
               {error && (
                 <div className="border border-red-200 dark:border-red-800/40 bg-red-50 dark:bg-red-950/20 text-red-800 dark:text-red-400 p-2.5 rounded-sm text-xs">
                   {error}
@@ -200,7 +204,7 @@ export default function SeriesClient({ initialSeries, isAdmin = false }: SeriesC
               <button
                 type="submit"
                 disabled={isPending}
-                className="w-full rounded-sm border border-gray-900 dark:border-slate-700 bg-gray-900 dark:bg-slate-800 py-2 text-sm text-white hover:bg-gray-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors font-medium cursor-pointer"
+                className="mt-auto w-full rounded-sm border border-gray-900 dark:border-slate-700 bg-gray-900 dark:bg-slate-800 py-2 text-sm text-white hover:bg-gray-800 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors font-medium cursor-pointer"
               >
                 Create Series
               </button>
@@ -208,18 +212,12 @@ export default function SeriesClient({ initialSeries, isAdmin = false }: SeriesC
           </div>
         )}
 
-        {/* Right: Series List */}
-        <div className={isAdmin ? "md:col-span-2 space-y-4" : "md:col-span-3 space-y-4"}>
-          <h2 className="font-serif text-lg font-bold text-gray-900 dark:text-gray-100">
-            Series Collections
-          </h2>
-
           {sortedSeries.length === 0 ? (
-            <div className="text-center py-16 border border-dashed border-gray-200 dark:border-gray-800 rounded-sm text-gray-400 dark:text-gray-500">
-              No series created yet. Start a themed collection using the form on the left.
+            <div className="sm:col-span-2 text-center py-16 border border-dashed border-gray-200 dark:border-gray-800 rounded-sm text-gray-400 dark:text-gray-500">
+              No series created yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <>
               {sortedSeries.map((item) => {
                 const { startDateStr, daysAgoText, lastedDaysText } = getSeriesTimingInfo(
                   item.createdAt,
@@ -352,7 +350,7 @@ export default function SeriesClient({ initialSeries, isAdmin = false }: SeriesC
                   </div>
                 );
               })}
-            </div>
+            </>
           )}
         </div>
       </div>
